@@ -116,6 +116,40 @@ def get_next_build_number():
     
     return build_number
 
+DEFAULT_REPO_OWNER = "Clinteastman"
+DEFAULT_REPO_NAME = "smart-grind-by-weight"
+
+def get_git_repo_info(project_dir):
+    """Return (owner, name) of the GitHub repository this firmware is built from.
+
+    Forks then check for and download updates from their own releases instead
+    of the upstream repository. CI provides GITHUB_REPOSITORY; local builds
+    read the origin remote. Anything else falls back to the upstream project.
+    """
+    ci_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if ci_repo.count("/") == 1:
+        owner, name = ci_repo.split("/")
+        if owner and name:
+            return owner, name
+
+    try:
+        import re
+        result = subprocess.run(
+            ['git', 'config', '--get', 'remote.origin.url'],
+            capture_output=True,
+            text=True,
+            cwd=project_dir
+        )
+        if result.returncode == 0:
+            match = re.search(r'github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$',
+                              result.stdout.strip())
+            if match:
+                return match.group(1), match.group(2)
+    except (subprocess.SubprocessError, FileNotFoundError):
+        pass
+
+    return DEFAULT_REPO_OWNER, DEFAULT_REPO_NAME
+
 def create_git_info_header():
     """Create a header file with Git and build information."""
     commit_id, branch = get_git_info()
@@ -136,6 +170,10 @@ def create_git_info_header():
     # framework and library object, turning incremental builds into full builds.
     header_path = os.path.join(project_root, "src", "config", "git_info.h")
 
+    repo_owner, repo_name = get_git_repo_info(project_root)
+    repo_slug = f"{repo_owner}/{repo_name}"
+    pages_base_url = f"https://{repo_owner.lower()}.github.io/{repo_name}/"
+
     # Do not rewrite identical metadata on every PlatformIO invocation. A
     # touched generated header invalidates its consumers even when no source
     # changed, defeating incremental builds. CI/release builds pass an explicit
@@ -148,6 +186,8 @@ def create_git_info_header():
                 f'#define GIT_COMMIT_ID "{commit_id}"',
                 f'#define GIT_BRANCH "{branch}"',
                 f'#define BUILD_NUMBER {build_number}',
+                f'#define GIT_REPO "{repo_slug}"',
+                f'#define GITHUB_PAGES_BASE_URL "{pages_base_url}"',
             )
             if all(marker in existing for marker in expected_markers):
                 print(f"Reusing unchanged {header_path} (Build #{build_number})")
@@ -164,6 +204,8 @@ def create_git_info_header():
 #define GIT_BRANCH "{branch}"
 #define BUILD_NUMBER {build_number}
 #define BUILD_TIMESTAMP "{build_timestamp}"
+#define GIT_REPO "{repo_slug}"
+#define GITHUB_PAGES_BASE_URL "{pages_base_url}"
 """
     
     try:
