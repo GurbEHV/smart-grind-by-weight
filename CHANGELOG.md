@@ -31,6 +31,12 @@ line. Earlier release history remains available in the original project's
 - Developers can print frame rate, frame time and free internal memory once a
   second over USB serial by setting `DEBUG_DISPLAY_PERFORMANCE` to 1.
 
+### Firmware updates
+
+- Installing an update from the web page no longer fails with "SSL - Memory
+  allocation failed" when Bluetooth has been off since startup. Secure
+  connections now use PSRAM instead of the limited internal memory.
+
 ## [1.5.9] - 2026-09-06
 
 ### Firmware update hotfix
