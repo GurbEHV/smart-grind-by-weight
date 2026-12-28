@@ -42,9 +42,11 @@ void UIManager::init(HardwareManager* hw_mgr, StateMachine* sm,
     init_controllers();
 
     create_ui();
+    LOG_BLE("[BOOT %lums] UI: screens created\n", millis());
 
     // Register controller event hooks now that the UI elements exist
     register_controller_events();
+    LOG_BLE("[BOOT %lums] UI: controller events registered\n", millis());
 
     refresh_auto_action_settings();
 
@@ -62,6 +64,7 @@ void UIManager::init(HardwareManager* hw_mgr, StateMachine* sm,
     // Register grind event callback
     grind_controller->set_ui_event_callback(GrindingUIController::dispatch_event);
 
+    LOG_BLE("[BOOT %lums] UI: settings applied\n", millis());
     // Show startup screensaver only on normal ready boot, never over boot warnings.
     if (screensaver_controller_ &&
         state_machine &&
@@ -77,6 +80,7 @@ void UIManager::init(HardwareManager* hw_mgr, StateMachine* sm,
             }
             lv_timer_delete(t);
         }, startup_timeout_ms, screensaver_controller_.get());
+        LOG_BLE("[BOOT %lums] UI: startup screensaver shown\n", millis());
     }
 
     initialized = true;
@@ -100,6 +104,7 @@ void UIManager::create_ui() {
     grinding_screen.create();
     grinding_screen.set_mode(current_mode);
     menu_screen.create(bluetooth_manager, grind_controller, &grinding_screen, hardware_manager, diagnostics_controller_.get());
+    LOG_BLE("[BOOT %lums] UI: menu screen created\n", millis());
     calibration_screen.create();
     confirm_screen.create();
     purge_confirm_screen.create();
