@@ -4,6 +4,14 @@ This file records the user-visible changes in the community-maintained release
 line. Earlier release history remains available in the original project's
 [GitHub releases](https://github.com/jaapp/smart-grind-by-weight/releases).
 
+## [1.5.14] - 2026-12-28
+
+### Diagnostics
+
+- The detailed menu and UI build timings are removed again; the diagnostic
+  log keeps the `[BOOT <ms>]` lines for the main startup stages and the first
+  frame.
+
 ## [1.5.13] - 2026-12-28
 
 ### Firmware updates
