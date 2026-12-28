@@ -4,6 +4,23 @@ This file records the user-visible changes in the community-maintained release
 line. Earlier release history remains available in the original project's
 [GitHub releases](https://github.com/jaapp/smart-grind-by-weight/releases).
 
+## [1.5.10] - 2026-12-28
+
+Fork release (GurbEHV/smart-grind-by-weight), built from Clinteastman main at
+e9bdb15. It includes the upstream changes listed under Unreleased below.
+
+### Wi-Fi
+
+- The Wi-Fi radio stays awake and transmits at 19.5 dBm instead of using modem
+  sleep, for a more responsive connection through the grinder's metal housing.
+  The applied setting is written to the diagnostic log.
+
+### Firmware updates
+
+- Firmware checks for and installs updates from the repository it was built
+  from, so a fork updates from its own releases. `/api/v1/status` reports this
+  as `firmware.repository`.
+
 ## [Unreleased]
 
 ### Wi-Fi setup
