@@ -4,6 +4,19 @@ This file records the user-visible changes in the community-maintained release
 line. Earlier release history remains available in the original project's
 [GitHub releases](https://github.com/jaapp/smart-grind-by-weight/releases).
 
+## [1.5.11] - 2026-12-28
+
+### Wi-Fi
+
+- Modem sleep is now checked once Wi-Fi is connected and switched off again if
+  it is still active. The diagnostic log shows "Modem sleep off" or the reason
+  it could not be disabled. Transmit power is left at its 19.5 dBm default.
+
+### Diagnostics
+
+- The diagnostic log records the time of each startup stage as
+  `[BOOT <ms>] <stage>`.
+
 ## [1.5.10] - 2026-12-28
 
 Fork release (GurbEHV/smart-grind-by-weight), built from Clinteastman main at
