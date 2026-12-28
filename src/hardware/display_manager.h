@@ -7,6 +7,7 @@
 #include <Arduino_GFX_Library.h>
 #endif
 #include <lvgl.h>
+#include <atomic>
 #include "touch_driver.h"
 #include "../config/constants.h"
 
@@ -61,7 +62,12 @@ private:
     uint32_t render_started_us = 0;
 #if HW_DISPLAY_VARIANT_V2
     uint32_t flush_wait_started_us = 0;
+    // Brightness last requested through set_brightness(). V2 keeps the panel
+    // dark until the first frame has been drawn, then applies this value.
+    uint8_t requested_brightness = 0xFF;
 #endif
+    bool first_frame_flushed = false;
+    std::atomic<bool> first_frame_shown{false};
 
 public:
     void init();
@@ -76,12 +82,14 @@ public:
     bool is_initialized() const { return initialized; }
     TouchDriver* get_touch_driver() { return &touch_driver; }
     DisplayPerformanceSnapshot get_performance_snapshot();
+    bool has_shown_first_frame() const { return first_frame_shown.load(); }
     
 private:
 #if HW_DISPLAY_VARIANT_V2
     void allocate_draw_buffers();
 #endif
     void log_performance_window(const DisplayPerformanceSnapshot& window) const;
+    void show_first_frame();
     static void display_flush_cb(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map);
 #if HW_DISPLAY_VARIANT_V2
     static bool color_transfer_done_cb(esp_lcd_panel_io_handle_t panel_io,
