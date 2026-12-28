@@ -4,6 +4,13 @@ This file records the user-visible changes in the community-maintained release
 line. Earlier release history remains available in the original project's
 [GitHub releases](https://github.com/jaapp/smart-grind-by-weight/releases).
 
+## [1.5.15] - 2026-12-28
+
+### Display
+
+- The Wi-Fi and Bluetooth icons are grey instead of green and blue: dark grey
+  while enabled but not connected, light grey when connected.
+
 ## [1.5.14] - 2026-12-28
 
 ### Diagnostics
