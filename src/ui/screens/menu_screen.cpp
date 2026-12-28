@@ -218,7 +218,6 @@ void MenuScreen::create_menu_ui() {
                            reinterpret_cast<void*>(static_cast<intptr_t>(ET::MENU_MOTOR_TEST)));
     }
 
-    log_page_time("Main menu: Tools items");
     create_separator(main_page, "Settings");
     lv_obj_t* bluetooth_item = create_menu_item(main_page, "Bluetooth");
     lv_menu_set_load_page_event(menu, bluetooth_item, bluetooth_page);
@@ -232,7 +231,6 @@ void MenuScreen::create_menu_ui() {
     lv_obj_t* grind_mode_item = create_menu_item(main_page, "Grind Settings");
     lv_menu_set_load_page_event(menu, grind_mode_item, grind_mode_page);
 
-    log_page_time("Main menu: Settings items");
     create_separator(main_page, "Info");
     lv_obj_t* diagnostics_item = create_menu_item(main_page, "Diagnostics");
     lv_menu_set_load_page_event(menu, diagnostics_item, diagnostics_page);
@@ -246,10 +244,8 @@ void MenuScreen::create_menu_ui() {
     lv_obj_t* stats_item = create_menu_item(main_page, "Lifetime Stats");
     lv_menu_set_load_page_event(menu, stats_item, stats_page);
 
-    log_page_time("Main menu: Info items");
     // Set main page as active (menu will be the landing page)
     lv_menu_set_page(menu, main_page);
-    log_page_time("Main menu: lv_menu_set_page");
 
     // Refresh lifetime/log statistics whenever the Data or Stats page is displayed
     auto changing_page_callback = [](lv_event_t * e) {
@@ -274,7 +270,7 @@ void MenuScreen::create_menu_ui() {
 
     lv_obj_add_event_cb(menu, changing_page_callback, LV_EVENT_VALUE_CHANGED, this);
 
-    log_page_time("Main menu: page callback");
+    log_page_time("Main menu items");
     LOG_BLE("[%lums MENU] Menu UI created successfully\n", millis());
 }
 
