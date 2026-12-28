@@ -77,6 +77,9 @@ void draw_early_startup_splash_if_ready() {
 
 }  // namespace
 
+// Milliseconds since the application started, to see where startup time goes.
+#define LOG_BOOT_STAGE(stage) LOG_BLE("[BOOT %lums] %s\n", millis(), stage)
+
 void setup() {
     Serial.begin(HW_SERIAL_BAUD_RATE);
 #ifdef UI_DEBUG_SERIAL_DELAY_MS
@@ -100,6 +103,7 @@ void setup() {
         default: break;
     }
     LOG_BLE("[STARTUP] Reset reason: %s (%d)\n", rr_str, rr);
+    LOG_BOOT_STAGE("setup start");
     
     
     // Early startup heartbeat - helps capture initialization sequence
@@ -112,7 +116,9 @@ void setup() {
         LOG_BLE("✅ LittleFS mounted successfully\n");
     }
     
+    LOG_BOOT_STAGE("filesystem mounted");
     hardware_manager.init();
+    LOG_BOOT_STAGE("hardware initialised");
     profile_controller.init(hardware_manager.get_preferences());
     statistics_manager.init(hardware_manager.get_preferences());
     grind_controller.init(hardware_manager.get_load_cell(), hardware_manager.get_grinder(), hardware_manager.get_preferences());
@@ -127,7 +133,9 @@ void setup() {
     device_web_server.init(&hardware_manager, &grind_controller, &bluetooth_manager, &profile_controller);
     provisioning_service.init(hardware_manager.get_preferences(), &device_web_server.server());
     
+    LOG_BOOT_STAGE("network services initialised");
     bluetooth_manager.init(hardware_manager.get_preferences());
+    LOG_BOOT_STAGE("bluetooth initialised");
     
     // Check for OTA failure to determine initial state
     String failed_ota_build = bluetooth_manager.check_ota_failure_after_boot();
@@ -148,6 +156,7 @@ void setup() {
     }
 
     draw_early_startup_splash_if_ready();
+    LOG_BOOT_STAGE("startup splash done");
     
     ui_manager.init(&hardware_manager, &state_machine, &profile_controller, &grind_controller, &bluetooth_manager);
     
@@ -167,7 +176,9 @@ void setup() {
     
     // Enable BLE by default during bootup with 2-minute timeout
     // (Previously disabled by default for security, now enabled for user convenience)
+    LOG_BOOT_STAGE("UI built");
     bluetooth_manager.enable_during_bootup();
+    LOG_BOOT_STAGE("bluetooth advertising");
     
     // Initialize individual task modules BEFORE TaskManager creates FreeRTOS tasks
     // This ensures all task dependencies are ready before tasks start running
@@ -196,6 +207,7 @@ void setup() {
     file_io_task.init(task_manager.get_file_io_queue());
     
     LOG_BLE("✅ All task modules initialized\n");
+    LOG_BOOT_STAGE("setup complete");
 }
 
 void loop() {
