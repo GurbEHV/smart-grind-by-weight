@@ -4,6 +4,19 @@ This file records the user-visible changes in the community-maintained release
 line. Earlier release history remains available in the original project's
 [GitHub releases](https://github.com/jaapp/smart-grind-by-weight/releases).
 
+## [1.5.13] - 2026-12-28
+
+### Firmware updates
+
+- Installing an update from the web page no longer fails with "SSL - Memory
+  allocation failed" when Bluetooth was off since startup. Secure connections
+  now use PSRAM instead of the limited internal memory.
+
+### Diagnostics
+
+- The diagnostic log breaks down the main menu and the remaining UI startup
+  steps into separate timings.
+
 ## [1.5.12] - 2026-12-28
 
 ### Startup
