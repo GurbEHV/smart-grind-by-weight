@@ -30,6 +30,8 @@ line. Earlier release history remains available in the original project's
   on every redraw, and LVGL's style cache is enabled.
 - Developers can print frame rate, frame time and free internal memory once a
   second over USB serial by setting `DEBUG_DISPLAY_PERFORMANCE` to 1.
+- V2 boards no longer show a green or noisy screen at power-on. The panel
+  stays dark until the first frame has been drawn.
 
 ## [1.5.9] - 2026-09-06
 

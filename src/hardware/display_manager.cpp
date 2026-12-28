@@ -26,7 +26,8 @@ static const uint8_t kCmd35[] = {0x00};
 static const uint8_t kCmd53[] = {0x20};
 static const uint8_t kCmd63[] = {0xFF};
 static const uint8_t kBrightnessOff[] = {0x00};
-static const uint8_t kBrightnessFull[] = {0xFF};
+// The panel is switched on dark: its memory holds random pixels until LVGL
+// draws the first frame, which show_first_frame() reveals.
 static const sh8601_lcd_init_cmd_t kV2InitCommands[] = {
     {0x11, nullptr, 0, 80},
     {0xC4, kCmdC4, sizeof(kCmdC4), 0},
@@ -35,7 +36,6 @@ static const sh8601_lcd_init_cmd_t kV2InitCommands[] = {
     {0x63, kCmd63, sizeof(kCmd63), 1},
     {0x51, kBrightnessOff, sizeof(kBrightnessOff), 1},
     {0x29, nullptr, 0, 10},
-    {0x51, kBrightnessFull, sizeof(kBrightnessFull), 0},
 };
 
 lv_color_t* allocate_internal_dma_buffer(size_t bytes) {
@@ -230,6 +230,9 @@ void DisplayManager::update() {
     const uint32_t started_us = micros();
     touch_driver.update();
     lv_timer_handler();
+    if (first_frame_flushed && !first_frame_shown.load()) {
+        show_first_frame();
+    }
 
     const uint32_t now_ms = millis();
     metrics_window.ui_calls++;
@@ -245,6 +248,19 @@ void DisplayManager::update() {
         metrics_window = {};
         metrics_window_started_ms = now_ms;
     }
+}
+
+void DisplayManager::show_first_frame() {
+#if HW_DISPLAY_VARIANT_V2
+    // esp_lcd sends a parameter only after the queued pixel transfers have
+    // finished, so the panel lights up with this frame instead of the random
+    // contents of its memory.
+    uint32_t brightness_command = (0x02UL << 24) | (0x51UL << 8);
+    esp_lcd_panel_io_tx_param(panel_io, brightness_command,
+                              &requested_brightness, sizeof(requested_brightness));
+#endif
+    first_frame_shown.store(true);
+    LOG_BLE("[DISPLAY] First frame shown at %lu ms\n", millis());
 }
 
 void DisplayManager::log_performance_window(const DisplayPerformanceSnapshot& window) const {
@@ -406,6 +422,9 @@ void DisplayManager::display_flush_cb(lv_display_t* disp, const lv_area_t* area,
 
     g_display_manager->metrics_window.flushes++;
     g_display_manager->metrics_window.pixels += lv_area_get_size(area);
+    if (lv_display_flush_is_last(disp)) {
+        g_display_manager->first_frame_flushed = true;
+    }
 
     g_display_manager->pending_flush_display = disp;
     esp_err_t result = esp_lcd_panel_draw_bitmap(
@@ -460,6 +479,9 @@ void DisplayManager::display_flush_cb(lv_display_t* disp, const lv_area_t* area,
     g_display_manager->metrics_window.flushes++;
     g_display_manager->metrics_window.pixels += w * h;
     g_display_manager->metrics_window.flush_time_us += micros() - flush_started_us;
+    if (lv_display_flush_is_last(disp)) {
+        g_display_manager->first_frame_flushed = true;
+    }
 
     lv_display_flush_ready(disp);
 #endif
@@ -515,6 +537,8 @@ void DisplayManager::set_brightness(float brightness) {
     
     uint8_t brightness_value = (uint8_t)(brightness * 255.0f);
 #if HW_DISPLAY_VARIANT_V2
+    requested_brightness = brightness_value;
+    if (!first_frame_shown.load()) return;  // applied by show_first_frame()
     uint32_t brightness_command = (0x02UL << 24) | (0x51UL << 8);
     esp_lcd_panel_io_tx_param(panel_io, brightness_command,
                               &brightness_value, sizeof(brightness_value));
