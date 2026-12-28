@@ -174,11 +174,10 @@ void setup() {
         }
     });
     
-    // Enable BLE by default during bootup with 2-minute timeout
-    // (Previously disabled by default for security, now enabled for user convenience)
+    // Bluetooth at startup is enabled from loop() once the first frame is on
+    // screen: BLE initialisation takes about a second and would otherwise
+    // delay the display.
     LOG_BOOT_STAGE("UI built");
-    bluetooth_manager.enable_during_bootup();
-    LOG_BOOT_STAGE("bluetooth advertising");
     
     // Initialize individual task modules BEFORE TaskManager creates FreeRTOS tasks
     // This ensures all task dependencies are ready before tasks start running
@@ -210,8 +209,24 @@ void setup() {
     LOG_BOOT_STAGE("setup complete");
 }
 
-void loop() {
+// Enables Bluetooth at startup (when that setting is on) once the first frame
+// is shown, or after a fallback delay if the display never reports one.
+static void start_bootup_bluetooth_when_display_ready() {
+    constexpr uint32_t kFallbackDelayMs = 5000;
+    static bool started = false;
+    if (started) return;
 
+    DisplayManager* display = hardware_manager.get_display();
+    const bool display_ready = display && display->has_shown_first_frame();
+    if (!display_ready && millis() < kFallbackDelayMs) return;
+
+    started = true;
+    bluetooth_manager.enable_during_bootup();
+    LOG_BOOT_STAGE("startup Bluetooth handled");
+}
+
+void loop() {
+    start_bootup_bluetooth_when_display_ready();
 
 #if SYS_ENABLE_REALTIME_HEARTBEAT
     // Core 1 main loop timing (monitor main loop health)
