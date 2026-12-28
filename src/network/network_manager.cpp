@@ -2,6 +2,7 @@
 
 #include <ESPmDNS.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <time.h>
 
 #include "../config/build_info.h"
@@ -26,6 +27,24 @@ static_assert(reason::NO_AP_FOUND_IN_AUTHMODE_THRESHOLD ==
 static_assert(reason::NO_AP_FOUND_IN_RSSI_THRESHOLD == WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD);
 
 SmartGrindNetworkManager network_manager;
+
+namespace {
+
+// The grinder is mains powered and sits in a metal housing, so favour link
+// robustness over power saving: keep the radio awake instead of sleeping
+// between beacons, and transmit at full power. Logged so the applied values
+// can be checked in the web diagnostic log.
+void apply_station_radio_settings() {
+    const bool sleep_ok = WiFi.setSleep(false);
+    const bool power_ok = WiFi.setTxPower(WIFI_POWER_19_5dBm);
+    wifi_ps_type_t power_save = WIFI_PS_MIN_MODEM;
+    esp_wifi_get_ps(&power_save);
+    LOG_BLE("[WIFI] Radio: sleep off %s (ps=%d), TX 19.5 dBm %s (now %.2f dBm)\n",
+            sleep_ok ? "ok" : "FAILED", static_cast<int>(power_save),
+            power_ok ? "ok" : "FAILED", static_cast<int>(WiFi.getTxPower()) / 4.0f);
+}
+
+}  // namespace
 
 void SmartGrindNetworkManager::init(Preferences* preferences) {
     preferences_ = preferences;
@@ -231,6 +250,7 @@ void SmartGrindNetworkManager::begin_connection() {
     last_join_failure_.store(WifiJoinFailure::NONE);
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
+    apply_station_radio_settings();
     WiFi.setAutoReconnect(true);
     WiFi.setHostname(hostname.c_str());
     WiFi.begin(ssid.c_str(), password.c_str());
