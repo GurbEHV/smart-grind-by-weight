@@ -30,18 +30,22 @@ SmartGrindNetworkManager network_manager;
 
 namespace {
 
-// The grinder is mains powered and sits in a metal housing, so favour link
-// robustness over power saving: keep the radio awake instead of sleeping
-// between beacons, and transmit at full power. Logged so the applied values
-// can be checked in the web diagnostic log.
-void apply_station_radio_settings() {
-    const bool sleep_ok = WiFi.setSleep(false);
-    const bool power_ok = WiFi.setTxPower(WIFI_POWER_19_5dBm);
+// The grinder is mains powered and its antenna sits in a metal housing, so
+// keep the radio awake instead of sleeping between beacons. Called once the
+// station is connected: WiFi.setSleep(false) before WiFi.begin() is only
+// applied by the Arduino core when the station starts, so this confirms the
+// result, applies it again if needed and records it in the diagnostic log.
+void ensure_modem_sleep_disabled() {
     wifi_ps_type_t power_save = WIFI_PS_MIN_MODEM;
     esp_wifi_get_ps(&power_save);
-    LOG_BLE("[WIFI] Radio: sleep off %s (ps=%d), TX 19.5 dBm %s (now %.2f dBm)\n",
-            sleep_ok ? "ok" : "FAILED", static_cast<int>(power_save),
-            power_ok ? "ok" : "FAILED", static_cast<int>(WiFi.getTxPower()) / 4.0f);
+    if (power_save == WIFI_PS_NONE) {
+        LOG_BLE("[WIFI] Modem sleep off\n");
+        return;
+    }
+    const esp_err_t result = esp_wifi_set_ps(WIFI_PS_NONE);
+    esp_wifi_get_ps(&power_save);
+    LOG_BLE("[WIFI] Modem sleep was on; disabling it: %s (ps=%d)\n",
+            esp_err_to_name(result), static_cast<int>(power_save));
 }
 
 }  // namespace
@@ -250,7 +254,7 @@ void SmartGrindNetworkManager::begin_connection() {
     last_join_failure_.store(WifiJoinFailure::NONE);
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
-    apply_station_radio_settings();
+    WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
     WiFi.setHostname(hostname.c_str());
     WiFi.begin(ssid.c_str(), password.c_str());
@@ -285,6 +289,7 @@ void SmartGrindNetworkManager::handle_connected() {
     ever_connected_ = true;
     last_join_failure_.store(WifiJoinFailure::NONE);
     set_state(NetworkState::WIFI_CONNECTED);
+    ensure_modem_sleep_disabled();
     const String current_hostname = hostname();
     const String current_device_id = device_id();
     mdns_started_ = MDNS.begin(current_hostname.c_str());
