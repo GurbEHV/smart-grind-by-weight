@@ -23,17 +23,17 @@ void StatusIndicatorController::build() {
     ble_status_icon_ = lv_label_create(lv_scr_act());
     lv_label_set_text(ble_status_icon_, LV_SYMBOL_BLUETOOTH);
     lv_obj_set_style_text_font(ble_status_icon_, &lv_font_montserrat_24, 0);
-    lv_obj_set_style_text_color(ble_status_icon_, lv_color_hex(THEME_COLOR_ACCENT), 0);
+    lv_obj_set_style_text_color(ble_status_icon_, lv_color_hex(THEME_COLOR_NEUTRAL), 0);
     lv_obj_align(ble_status_icon_, LV_ALIGN_TOP_RIGHT, -10, 10);
     lv_obj_add_flag(ble_status_icon_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(ble_status_icon_, LV_OBJ_FLAG_CLICKABLE);
 
-    // Wi-Fi is grey while enabled but offline/setup, green when connected
-    // (the same "connected" colour as the Bluetooth icon).
+    // Both connection icons are dark grey while enabled but not connected and
+    // light grey when connected, so they stay readable without drawing the eye.
     wifi_status_icon_ = lv_label_create(lv_scr_act());
     lv_label_set_text(wifi_status_icon_, LV_SYMBOL_WIFI);
     lv_obj_set_style_text_font(wifi_status_icon_, &lv_font_montserrat_24, 0);
-    lv_obj_set_style_text_color(wifi_status_icon_, lv_color_hex(THEME_COLOR_TEXT_SECONDARY), 0);
+    lv_obj_set_style_text_color(wifi_status_icon_, lv_color_hex(THEME_COLOR_NEUTRAL), 0);
     lv_obj_align(wifi_status_icon_, LV_ALIGN_TOP_RIGHT, -45, 10);
     lv_obj_add_flag(wifi_status_icon_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(wifi_status_icon_, LV_OBJ_FLAG_CLICKABLE);
@@ -124,8 +124,8 @@ void StatusIndicatorController::update_ble_status_icon() {
     if (state != 0) {
         lv_obj_clear_flag(ble_status_icon_, LV_OBJ_FLAG_HIDDEN);
         lv_obj_set_style_text_color(ble_status_icon_,
-                                    state == 2 ? lv_color_hex(THEME_COLOR_SUCCESS)
-                                               : lv_color_hex(THEME_COLOR_ACCENT),
+                                    state == 2 ? lv_color_hex(THEME_COLOR_SECONDARY)
+                                               : lv_color_hex(THEME_COLOR_NEUTRAL),
                                     0);
     } else {
         lv_obj_add_flag(ble_status_icon_, LV_OBJ_FLAG_HIDDEN);
@@ -147,8 +147,8 @@ void StatusIndicatorController::update_wifi_status_icon() {
 
     lv_obj_clear_flag(wifi_status_icon_, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_text_color(wifi_status_icon_,
-                                state == 2 ? lv_color_hex(THEME_COLOR_SUCCESS)
-                                           : lv_color_hex(THEME_COLOR_TEXT_SECONDARY),
+                                state == 2 ? lv_color_hex(THEME_COLOR_SECONDARY)
+                                           : lv_color_hex(THEME_COLOR_NEUTRAL),
                                 0);
 }
 
