@@ -84,14 +84,6 @@ void MenuScreen::create_menu_ui() {
     }
 
     LOG_BLE("[%lums MENU] Creating menu UI\n", millis());
-    // Startup timing: how long each menu page takes to build.
-    uint32_t page_started_ms = millis();
-    auto log_page_time = [&page_started_ms](const char* page) {
-        const uint32_t now_ms = millis();
-        LOG_BLE("[MENU] %s page built in %lums\n", page,
-                static_cast<unsigned long>(now_ms - page_started_ms));
-        page_started_ms = now_ms;
-    };
 
     // Create menu instead of tabview
     menu = lv_menu_create(screen);
@@ -156,39 +148,30 @@ void MenuScreen::create_menu_ui() {
     // Create sub-pages with titles
     info_page = lv_menu_page_create(menu, "Info");
     create_info_page(info_page);
-    log_page_time("Info");
 
     bluetooth_page = lv_menu_page_create(menu, "Bluetooth");
     create_bluetooth_page(bluetooth_page);
-    log_page_time("Bluetooth");
 
     network_page = lv_menu_page_create(menu, "Wi-Fi");
     create_network_page(network_page);
-    log_page_time("Wi-Fi");
 
     display_page = lv_menu_page_create(menu, "Display");
     create_display_page(display_page);
-    log_page_time("Display");
     
     grind_mode_page = lv_menu_page_create(menu, "Grind Settings");
     create_grind_mode_page(grind_mode_page);
-    log_page_time("Grind Settings");
     
     scale_page = lv_menu_page_create(menu, "Scale");
     create_scale_page(scale_page);
-    log_page_time("Scale");
 
     data_page = lv_menu_page_create(menu, "Logs & Data");
     create_data_page(data_page);
-    log_page_time("Logs & Data");
 
     stats_page = lv_menu_page_create(menu, "Lifetime Stats");
     create_stats_page(stats_page);
-    log_page_time("Lifetime Stats");
 
     diagnostics_page = lv_menu_page_create(menu, "Diagnostics");
     create_diagnostics_page(diagnostics_page);
-    log_page_time("Diagnostics");
 
     // Create menu items grouped with separators
     create_separator(main_page, "Tools");
@@ -270,7 +253,6 @@ void MenuScreen::create_menu_ui() {
 
     lv_obj_add_event_cb(menu, changing_page_callback, LV_EVENT_VALUE_CHANGED, this);
 
-    log_page_time("Main menu items");
     LOG_BLE("[%lums MENU] Menu UI created successfully\n", millis());
 }
 
