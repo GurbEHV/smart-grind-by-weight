@@ -4,6 +4,20 @@ This file records the user-visible changes in the community-maintained release
 line. Earlier release history remains available in the original project's
 [GitHub releases](https://github.com/jaapp/smart-grind-by-weight/releases).
 
+## [1.5.12] - 2026-12-28
+
+### Startup
+
+- V2: the screen stays dark until the first frame is drawn instead of
+  showing random (often green) pixels for a few seconds after power-on.
+- When Bluetooth at startup is enabled, it now starts once the first frame is
+  on screen, so it no longer delays the display by about a second.
+
+### Diagnostics
+
+- The diagnostic log records when the first frame is shown and how long each
+  menu page takes to build.
+
 ## [1.5.11] - 2026-12-28
 
 ### Wi-Fi
