@@ -12,6 +12,7 @@
 #include <new>
 #include <esp_heap_caps.h>
 #include <esp_ota_ops.h>
+#include <mbedtls/platform.h>
 #include <vector>
 
 #include "../config/build_info.h"
@@ -177,9 +178,30 @@ bool json_bool_value(const String& json, const char* key, bool& value) {
 
 DeviceWebServer device_web_server;
 
+namespace {
+
+// TLS sessions (release checks and on-device updates) need several large
+// contiguous buffers. Internal RAM is fragmented once the UI, Wi-Fi and the
+// web server run, which made downloads fail with MBEDTLS_ERR_SSL_ALLOC_FAILED
+// whenever Bluetooth had not been running to free a large block. PSRAM has
+// megabytes free, so mbedTLS allocates there and falls back to internal RAM.
+// This matches ESP-IDF's CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC option; both
+// regions are released with heap_caps_free().
+void* tls_calloc_prefer_psram(size_t count, size_t size) {
+    void* memory = heap_caps_calloc(count, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return memory ? memory : heap_caps_calloc(count, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+
+void tls_free(void* memory) {
+    heap_caps_free(memory);
+}
+
+}  // namespace
+
 void DeviceWebServer::init(HardwareManager* hardware_manager, GrindController* grind_controller,
                            BluetoothManager* bluetooth_manager, ProfileController* profile_controller) {
     if (initialized_) return;
+    mbedtls_platform_set_calloc_free(tls_calloc_prefer_psram, tls_free);
     hardware_manager_ = hardware_manager;
     grind_controller_ = grind_controller;
     bluetooth_manager_ = bluetooth_manager;
